@@ -8,8 +8,10 @@
  */
 import { nextTick, ref, watch } from "vue";
 import HcFeet from "~/components/hc/HcFeet.vue";
+import { useHcText } from "~/composables/useHcText";
 
 const props = defineProps<{ phase: "loading" | "success" }>();
+const t = useHcText();
 
 const HEART =
   "M50 90C20 64 2 46 2 26 2 12 13 4 26 4c11 0 20 6 24 15 4-9 13-15 24-15 13 0 24 8 24 22 0 20-18 38-48 64Z";
@@ -35,7 +37,7 @@ watch(
       </svg>
     </div>
 
-    <p v-if="phase === 'loading'" class="hc-finale__wait" role="status">Estamos procesando tu donación…</p>
+    <p v-if="phase === 'loading'" class="hc-finale__wait" role="status">{{ t.flow.processing }}</p>
 
     <template v-else>
       <div class="hc-thanks" aria-hidden="true">
@@ -43,8 +45,8 @@ watch(
         <svg class="hc-thanks__heart" viewBox="0 0 100 92"><path :d="HEART" /></svg>
       </div>
       <h2 ref="title" class="hc-thanks__title" tabindex="-1">
-        <span class="hc-thanks__line hc-thanks__line--1">¡Muchas gracias</span>
-        <span class="hc-thanks__line hc-thanks__line--2">por tu ayuda!</span>
+        <span class="hc-thanks__line hc-thanks__line--1">{{ t.flow.thanksLine1 }}</span>
+        <span class="hc-thanks__line hc-thanks__line--2">{{ t.flow.thanksLine2 }}</span>
       </h2>
       <HcFeet class="hc-thanks__feet" />
     </template>

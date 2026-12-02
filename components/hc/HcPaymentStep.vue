@@ -11,6 +11,7 @@
  */
 import { nextTick } from "vue";
 import HcButton from "~/components/hc/HcButton.vue";
+import { useHcText } from "~/composables/useHcText";
 import type { DebiPaymentToken } from "~/composables/useDebiClient";
 import { usePaymentElement, type HcPaymentMethod } from "~/composables/usePaymentElement";
 import { HC_RECEIPTS_EMAIL } from "~/data/hc-donar";
@@ -23,10 +24,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ confirm: [token: DebiPaymentToken]; back: [] }>();
 
-const METHOD_LABELS: Record<HcPaymentMethod, string> = {
-  card: "Tarjeta crédito/débito",
-  cbu: "Transferencia",
-};
+const t = useHcText();
 
 const { methods, method, mountTarget, fieldError, sdkError, ready, tokenizing, selectMethod, tokenize } =
   usePaymentElement(props.methods);
@@ -48,13 +46,13 @@ async function confirm() {
 
 <template>
   <form class="hc-payment" novalidate @submit.prevent="confirm">
-    <h2 class="hc-sr">Método de pago</h2>
+    <h2 class="hc-sr">{{ t.payment.heading }}</h2>
     <slot name="summary" />
 
     <div
       :class="['hc-methods', methods.length < 2 && 'is-single']"
       :role="methods.length > 1 ? 'tablist' : undefined"
-      :aria-label="methods.length > 1 ? 'Método de pago' : undefined"
+      :aria-label="methods.length > 1 ? t.payment.tabsLabel : undefined"
       :style="{ '--n': methods.length, '--i': methods.indexOf(method as 'card' | 'cbu') }"
       :data-uid="uid"
       @keydown="onKeyTabs"
@@ -87,7 +85,7 @@ async function confirm() {
             stroke-linejoin="round"
           />
         </svg>
-        {{ METHOD_LABELS[m] }}
+        {{ t.payment.methodLabels[m] }}
       </component>
       <i class="hc-methods__bar" aria-hidden="true"></i>
     </div>
@@ -100,7 +98,7 @@ async function confirm() {
       class="hc-payment__panel"
     >
       <p v-if="method === 'cbu'" class="hc-payment__hint">
-        Debitamos la donación de tu cuenta bancaria. Ingresá el CBU de una cuenta a tu nombre.
+        {{ t.payment.cbuHint }}
       </p>
       <div ref="mountTarget" :class="['hc-payment__element', (busy || tokenizing) && 'is-busy']"></div>
     </div>
@@ -109,19 +107,18 @@ async function confirm() {
     <p v-else-if="fieldError" class="hc-error" role="alert">{{ fieldError }}</p>
 
     <p class="hc-legal">
-      Para donaciones de empresa puedes solicitar el recibo digital indicando la Razón social y CUIT al mail
+      {{ t.payment.legalReceipt }}
       <a :href="`mailto:${HC_RECEIPTS_EMAIL}`"><strong>{{ HC_RECEIPTS_EMAIL }}</strong></a
       ><br />
-      Las donaciones a Haciendo Camino Asociación Civil son deducibles del Impuesto a las Ganancias según el Art. 81
-      de la Ley N° 20.628.
+      {{ t.payment.legalDeductible }}
     </p>
 
     <p v-if="serverError" class="hc-alert" role="alert">{{ serverError }}</p>
 
     <div class="hc-actions">
-      <HcButton variant="outline" :disabled="busy || tokenizing" @click="emit('back')">Volver</HcButton>
+      <HcButton variant="outline" :disabled="busy || tokenizing" @click="emit('back')">{{ t.payment.back }}</HcButton>
       <HcButton type="submit" :loading="tokenizing" :disabled="busy || !!sdkError || !ready">
-        Confirmar<span class="hc-payment__long">&nbsp;donación</span>
+        {{ t.payment.confirmShort }}<span class="hc-payment__long">&nbsp;{{ t.payment.confirmLong }}</span>
       </HcButton>
     </div>
   </form>

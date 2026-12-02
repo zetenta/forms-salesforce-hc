@@ -20,6 +20,7 @@ import {
   type DebiPaymentMethodType,
   type DebiPaymentToken,
 } from "~/composables/useDebiClient";
+import { useHcText } from "~/composables/useHcText";
 import { HC_CARD_EXTRA_FIELDS, HC_PAYMENT_METHODS } from "~/data/hc-donar";
 
 export type HcPaymentMethod = "card" | "cbu";
@@ -69,25 +70,10 @@ const appearance = {
   },
 };
 
-const CARD_TEXT = {
-  numberLabel: "Número de tarjeta",
-  numberPlaceholder: "xxxx xxxx xxxx xxxx",
-  expirationLabel: "Vencimiento",
-  expirationPlaceholder: "MM/AA",
-  securityCodeLabel: "Código de seguridad",
-  securityCodePlaceholder: "Ej. 123",
-  supportedNetworksPrefix: "Aceptamos",
-};
-
-const CBU_TEXT = {
-  numberLabel: "Número de CBU",
-  numberPlaceholder: "Ingresá los 22 números de tu CBU",
-};
-
 /** Los errores de red del SDK llegan en inglés ("Failed to fetch"). */
-function friendly(message?: string): string {
+function friendly(networkError: string, message?: string): string {
   if (!message || /failed to fetch|network|load failed|status \d+|request failed/i.test(message)) {
-    return "No pudimos validar los datos de pago. Revisá tu conexión e intentá de nuevo.";
+    return networkError;
   }
   return message;
 }
@@ -120,6 +106,7 @@ function waitForDebi(timeoutMs = 10000): Promise<void> {
  *   también está vacío, solo tarjeta.
  */
 export function usePaymentElement(requested?: HcPaymentMethod[]) {
+  const t = useHcText();
   const methods: HcPaymentMethod[] = requested?.length
     ? requested
     : HC_PAYMENT_METHODS.length
@@ -144,7 +131,7 @@ export function usePaymentElement(requested?: HcPaymentMethod[]) {
     fieldError.value = null;
     ready.value = false;
 
-    const elements = debi.elements({ appearance, locale: "es-AR" });
+    const elements = debi.elements({ appearance, locale: t.debiLocale });
     element = elements.create("payment-method", {
       allowedTypes: [method.value],
       defaultType: method.value,
@@ -154,9 +141,9 @@ export function usePaymentElement(requested?: HcPaymentMethod[]) {
           ...(HC_CARD_EXTRA_FIELDS === "auto"
             ? {}
             : { expiration: HC_CARD_EXTRA_FIELDS, securityCode: HC_CARD_EXTRA_FIELDS }),
-          text: CARD_TEXT,
+          text: t.payment.card,
         },
-        cbu: { text: CBU_TEXT },
+        cbu: { text: t.payment.cbu },
       },
     });
     element.on("change", (state: DebiElementState) => {
@@ -177,8 +164,7 @@ export function usePaymentElement(requested?: HcPaymentMethod[]) {
       debi = useDebiClient();
       mount();
     } catch (error) {
-      sdkError.value =
-        "No pudimos cargar el formulario de pago. Recargá la página o probá en unos minutos.";
+      sdkError.value = t.payment.sdkError;
       console.error("[donar] Debi SDK", error);
     }
   });
@@ -206,8 +192,7 @@ export function usePaymentElement(requested?: HcPaymentMethod[]) {
     if (!element || !debi || tokenizing.value) return null;
     fieldError.value = null;
     if (!elementState || elementState.empty) {
-      fieldError.value =
-        method.value === "card" ? "Ingresá el número de tu tarjeta." : "Ingresá el número de tu CBU.";
+      fieldError.value = method.value === "card" ? t.payment.cardEmpty : t.payment.cbuEmpty;
       element.focus();
       return null;
     }
@@ -217,14 +202,14 @@ export function usePaymentElement(requested?: HcPaymentMethod[]) {
       if (error || !token) {
         // Los errores de validación ya los muestra Debi debajo del campo; acá
         // solo los de red o desconocidos, para no repetir el mensaje.
-        const message = friendly(error?.message);
+        const message = friendly(t.payment.networkError, error?.message);
         fieldError.value = message === error?.message ? null : message;
         element.focus();
         return null;
       }
       return token;
     } catch (error) {
-      fieldError.value = friendly(error instanceof Error ? error.message : undefined);
+      fieldError.value = friendly(t.payment.networkError, error instanceof Error ? error.message : undefined);
       return null;
     } finally {
       tokenizing.value = false;

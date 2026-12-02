@@ -1,23 +1,23 @@
 <script setup lang="ts">
 /** Resumen del monto que se muestra arriba de los pasos Datos y Pago. */
 import { computed } from "vue";
-import { HC_FREQUENCIES, formatHcMoney, type HcFrequency } from "~/data/hc-donar";
+import { useHcText } from "~/composables/useHcText";
+import { formatHcMoney, type HcFrequency } from "~/data/hc-donar";
 
 const props = defineProps<{ amount: number; frequency: HcFrequency; disabled?: boolean }>();
 defineEmits<{ edit: [] }>();
+const t = useHcText();
 
-const label = computed(
-  () => HC_FREQUENCIES.find((f) => f.value === props.frequency)?.summary ?? props.frequency,
-);
+const label = computed(() => t.frequencies[props.frequency]?.summary ?? props.frequency);
 </script>
 
 <template>
   <div class="hc-summary">
     <span class="hc-summary__coin" aria-hidden="true">$</span>
-    <strong class="hc-summary__amount">{{ formatHcMoney(amount) }}</strong>
+    <strong class="hc-summary__amount">{{ formatHcMoney(amount, t.numberLocale) }}</strong>
     <span class="hc-summary__type">{{ label }}</span>
     <button type="button" class="hc-summary__edit" :disabled="disabled" @click="$emit('edit')">
-      Editar monto
+      {{ t.amount.edit }}
     </button>
   </div>
 </template>

@@ -6,8 +6,8 @@
 import { computed, nextTick, ref } from "vue";
 import HcBurst from "~/components/hc/HcBurst.vue";
 import HcButton from "~/components/hc/HcButton.vue";
+import { useHcText } from "~/composables/useHcText";
 import {
-  HC_CUSTOM_DESCRIPTION,
   HC_FREQUENCIES,
   HC_MIN_AMOUNT,
   formatHcMoney,
@@ -23,6 +23,7 @@ export interface HcAmountData {
 }
 
 const props = defineProps<{ modelValue: HcAmountData; uid: string; presets: HcPreset[] }>();
+const t = useHcText();
 const emit = defineEmits<{
   "update:modelValue": [value: HcAmountData];
   next: [];
@@ -65,7 +66,7 @@ function celebrate(row: HTMLElement) {
 
 function onCustomInput(e: Event) {
   const digits = (e.target as HTMLInputElement).value.replace(/\D/g, "").slice(0, 9);
-  const formatted = digits ? new Intl.NumberFormat("es-AR").format(Number(digits)) : "";
+  const formatted = digits ? new Intl.NumberFormat(t.numberLocale).format(Number(digits)) : "";
   (e.target as HTMLInputElement).value = formatted;
   update({ custom: formatted });
   customError.value = null;
@@ -81,15 +82,15 @@ const amount = computed<number | null>(() => {
 
 function submit() {
   if (props.modelValue.choice === null) {
-    choiceError.value = "Elegí el monto que querés donar.";
+    choiceError.value = t.amount.chooseError;
     amountsEl.value?.querySelector<HTMLInputElement>("input[type=radio]")?.focus();
     return;
   }
   if (props.modelValue.choice === "otro") {
     if (!amount.value) {
-      customError.value = "Ingresá el monto que querés donar.";
+      customError.value = t.amount.customEmpty;
     } else if (amount.value < HC_MIN_AMOUNT) {
-      customError.value = `El monto mínimo es ${formatHcMoney(HC_MIN_AMOUNT)}.`;
+      customError.value = t.amount.customMin(formatHcMoney(HC_MIN_AMOUNT, t.numberLocale));
     }
     if (customError.value) {
       customInput.value?.focus();
@@ -112,12 +113,12 @@ function onKeyTabs(e: KeyboardEvent) {
 
 <template>
   <form class="hc-amount" novalidate @submit.prevent="submit">
-    <h2 class="hc-sr">Elegí tu donación</h2>
+    <h2 class="hc-sr">{{ t.amount.heading }}</h2>
 
     <div
       class="hc-freq"
       role="tablist"
-      aria-label="Frecuencia de la donación"
+      :aria-label="t.frequencyTabsLabel"
       :data-active="modelValue.frequency === 'Mensual' ? 0 : 1"
       @keydown="onKeyTabs"
     >
@@ -132,14 +133,14 @@ function onKeyTabs(e: KeyboardEvent) {
         :tabindex="modelValue.frequency === f.value ? 0 : -1"
         @click="setFrequency(f.value)"
       >
-        <span class="hc-freq__long">{{ f.label }}</span>
-        <span class="hc-freq__short">{{ f.short }}</span>
+        <span class="hc-freq__long">{{ t.frequencies[f.value].label }}</span>
+        <span class="hc-freq__short">{{ t.frequencies[f.value].short }}</span>
       </button>
       <i class="hc-freq__thumb" aria-hidden="true"></i>
     </div>
 
     <fieldset ref="amountsEl" class="hc-amounts">
-      <legend class="hc-sr">Monto de la donación</legend>
+      <legend class="hc-sr">{{ t.amount.legend }}</legend>
 
       <label
         v-for="p in presets"
@@ -163,7 +164,7 @@ function onKeyTabs(e: KeyboardEvent) {
               />
             </svg>
           </Transition>
-          {{ formatHcMoney(p.value) }}
+          {{ formatHcMoney(p.value, t.numberLocale) }}
         </span>
         <span class="hc-amount__desc">{{ p.description }}</span>
       </label>
@@ -186,14 +187,14 @@ function onKeyTabs(e: KeyboardEvent) {
               />
             </svg>
           </Transition>
-          otro monto
+          {{ t.amount.otherAmount }}
         </span>
-        <span class="hc-amount__desc">{{ HC_CUSTOM_DESCRIPTION }}</span>
+        <span class="hc-amount__desc">{{ t.customDescription }}</span>
       </label>
 
       <Transition name="hc-expand">
         <div v-if="modelValue.choice === 'otro'" class="hc-amount__custom hc-field">
-          <label class="hc-label" :for="`${uid}-otro`">Ingresá el monto</label>
+          <label class="hc-label" :for="`${uid}-otro`">{{ t.amount.enterAmount }}</label>
           <div class="hc-amount__money">
             <span aria-hidden="true">$</span>
             <input
@@ -203,7 +204,7 @@ function onKeyTabs(e: KeyboardEvent) {
               type="text"
               inputmode="numeric"
               autocomplete="off"
-              placeholder="Ej. 15.000"
+              :placeholder="t.amount.customPlaceholder"
               :value="modelValue.custom"
               :aria-invalid="customError ? 'true' : undefined"
               :aria-describedby="customError ? `${uid}-otro-err` : undefined"
@@ -222,8 +223,8 @@ function onKeyTabs(e: KeyboardEvent) {
     </fieldset>
 
     <div class="hc-actions hc-actions--single">
-      <HcButton type="submit">Donar</HcButton>
-      <p>Este formulario permite tarjetas internacionales</p>
+      <HcButton type="submit">{{ t.amount.donate }}</HcButton>
+      <p class="hc-card-text">{{ t.amount.intlCards }}</p>
     </div>
   </form>
 </template>
@@ -233,6 +234,15 @@ function onKeyTabs(e: KeyboardEvent) {
   display: flex;
   flex-direction: column;
   gap: 1rem;
+}
+
+.hc-card-text{
+  text-align: center;
+  padding: 10px 0;
+  font-size: 18px;
+  @media (max-width: 480px) {
+    font-size: 14px;
+  }
 }
 
 /* ---------- Tabs de frecuencia ---------- */

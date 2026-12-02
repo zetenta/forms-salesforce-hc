@@ -6,6 +6,7 @@
  */
 import { nextTick, reactive } from "vue";
 import HcButton from "~/components/hc/HcButton.vue";
+import { useHcText } from "~/composables/useHcText";
 import { HC_DOCUMENT_TYPES, type HcDocumentType } from "~/data/hc-donar";
 import { validateEmail } from "~/composables/validators";
 import { docError, phoneError } from "~/composables/hcValidators";
@@ -32,6 +33,8 @@ const emit = defineEmits<{
   back: [];
 }>();
 
+const t = useHcText();
+
 type Key = "firstName" | "lastName" | "docNumber" | "email" | "phoneCode" | "phone";
 const errors = reactive<Partial<Record<Key, string>>>({});
 const ORDER: Key[] = ["firstName", "lastName", "docNumber", "email", "phoneCode", "phone"];
@@ -44,13 +47,13 @@ function set<K extends keyof HcPersonalData>(key: K, value: HcPersonalData[K]) {
 function validate(): boolean {
   for (const k of ORDER) delete errors[k];
   const d = props.modelValue;
-  if (!d.firstName.trim()) errors.firstName = "Ingresá tu nombre.";
-  if (!d.lastName.trim()) errors.lastName = "Ingresá tu apellido.";
-  const doc = docError(d.docType, d.docNumber);
+  if (!d.firstName.trim()) errors.firstName = t.personal.firstNameError;
+  if (!d.lastName.trim()) errors.lastName = t.personal.lastNameError;
+  const doc = docError(d.docType, d.docNumber, t);
   if (doc) errors.docNumber = doc;
-  if (!d.email.trim()) errors.email = "Ingresá tu email.";
-  else if (!validateEmail(d.email.trim())) errors.email = "Revisá el email, parece incompleto.";
-  const ph = phoneError(d.phoneCode, d.phone);
+  if (!d.email.trim()) errors.email = t.personal.emailError;
+  else if (!validateEmail(d.email.trim())) errors.email = t.personal.emailInvalid;
+  const ph = phoneError(d.phoneCode, d.phone, t);
   if (ph.code) errors.phoneCode = ph.code;
   if (ph.phone) errors.phone = ph.phone;
 
@@ -77,18 +80,18 @@ function described(k: Key) {
 
 <template>
   <form class="hc-personal" novalidate @submit.prevent="submit">
-    <h2 class="hc-sr">Tus datos</h2>
+    <h2 class="hc-sr">{{ t.personal.heading }}</h2>
     <slot name="summary" />
 
     <div class="hc-row">
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-firstName`">Nombre</label>
+        <label class="hc-label" :for="`${uid}-firstName`">{{ t.personal.firstName }}</label>
         <input
           :id="`${uid}-firstName`"
           class="hc-input"
           type="text"
           autocomplete="given-name"
-          placeholder="Tu nombre"
+          :placeholder="t.personal.firstNamePlaceholder"
           :value="modelValue.firstName"
           :disabled="loading"
           :aria-invalid="invalid('firstName')"
@@ -98,13 +101,13 @@ function described(k: Key) {
         <p v-if="errors.firstName" :id="`${uid}-firstName-err`" class="hc-error">{{ errors.firstName }}</p>
       </div>
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-lastName`">Apellido</label>
+        <label class="hc-label" :for="`${uid}-lastName`">{{ t.personal.lastName }}</label>
         <input
           :id="`${uid}-lastName`"
           class="hc-input"
           type="text"
           autocomplete="family-name"
-          placeholder="Tu apellido"
+          :placeholder="t.personal.lastNamePlaceholder"
           :value="modelValue.lastName"
           :disabled="loading"
           :aria-invalid="invalid('lastName')"
@@ -117,7 +120,7 @@ function described(k: Key) {
 
     <div class="hc-row hc-row--narrow-first">
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-docType`">Tipo de documento</label>
+        <label class="hc-label" :for="`${uid}-docType`">{{ t.personal.docType }}</label>
         <div class="hc-select">
           <select
             :id="`${uid}-docType`"
@@ -126,19 +129,19 @@ function described(k: Key) {
             :disabled="loading"
             @change="set('docType', ($event.target as HTMLSelectElement).value as HcDocumentType)"
           >
-            <option v-for="t in HC_DOCUMENT_TYPES" :key="t" :value="t">{{ t }}</option>
+            <option v-for="dt in HC_DOCUMENT_TYPES" :key="dt" :value="dt">{{ t.docTypes[dt] }}</option>
           </select>
         </div>
       </div>
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-docNumber`">Número de documento</label>
+        <label class="hc-label" :for="`${uid}-docNumber`">{{ t.personal.docNumber }}</label>
         <input
           :id="`${uid}-docNumber`"
           class="hc-input"
           type="text"
           :inputmode="modelValue.docType === 'Pasaporte' ? 'text' : 'numeric'"
           autocomplete="off"
-          :placeholder="modelValue.docType === 'DNI' ? 'Ej. 12345678' : modelValue.docType === 'Pasaporte' ? 'Ej. AAA123456' : 'Ej. 20123456789'"
+          :placeholder="t.personal.docPlaceholder[modelValue.docType === 'DNI' ? 'DNI' : modelValue.docType === 'Pasaporte' ? 'Pasaporte' : 'other']"
           maxlength="13"
           :value="modelValue.docNumber"
           :disabled="loading"
@@ -151,13 +154,13 @@ function described(k: Key) {
     </div>
 
     <div class="hc-field">
-      <label class="hc-label" :for="`${uid}-email`">Email</label>
+      <label class="hc-label" :for="`${uid}-email`">{{ t.personal.email }}</label>
       <input
         :id="`${uid}-email`"
         class="hc-input"
         type="email"
         autocomplete="email"
-        placeholder="nombre@correo.com"
+        :placeholder="t.personal.emailPlaceholder"
         :value="modelValue.email"
         :disabled="loading"
         :aria-invalid="invalid('email')"
@@ -169,7 +172,7 @@ function described(k: Key) {
 
     <div class="hc-row hc-row--phone">
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-phoneCode`">Código</label>
+        <label class="hc-label" :for="`${uid}-phoneCode`">{{ t.personal.phoneCode }}</label>
         <input
           :id="`${uid}-phoneCode`"
           class="hc-input"
@@ -187,14 +190,14 @@ function described(k: Key) {
         <p v-if="errors.phoneCode" :id="`${uid}-phoneCode-err`" class="hc-error">{{ errors.phoneCode }}</p>
       </div>
       <div class="hc-field">
-        <label class="hc-label" :for="`${uid}-phone`">Teléfono</label>
+        <label class="hc-label" :for="`${uid}-phone`">{{ t.personal.phone }}</label>
         <input
           :id="`${uid}-phone`"
           class="hc-input"
           type="tel"
           inputmode="tel"
           autocomplete="tel-national"
-          placeholder="11 1234 5678"
+          :placeholder="t.personal.phonePlaceholder"
           :value="modelValue.phone"
           :disabled="loading"
           :aria-invalid="invalid('phone')"
@@ -208,8 +211,8 @@ function described(k: Key) {
     <p v-if="serverError" class="hc-alert" role="alert">{{ serverError }}</p>
 
     <div class="hc-actions">
-      <HcButton variant="outline" :disabled="loading" @click="emit('back')">Volver</HcButton>
-      <HcButton type="submit" :loading="loading">Siguiente</HcButton>
+      <HcButton variant="outline" :disabled="loading" @click="emit('back')">{{ t.personal.back }}</HcButton>
+      <HcButton type="submit" :loading="loading">{{ t.personal.next }}</HcButton>
     </div>
   </form>
 </template>

@@ -18,6 +18,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from "vue";
 import type { HcAmountData } from "~/components/hc/HcAmountStep.vue";
 import type { HcPersonalData } from "~/components/hc/HcPersonalStep.vue";
 import type { DebiPaymentToken } from "~/composables/useDebiClient";
+import { useHcText } from "~/composables/useHcText";
 import { HC_DEFAULT_AMOUNT, hcPaymentMethods, hcPresets } from "~/data/hc-donar";
 
 /** Los dos diseños le pegan al mismo endpoint. */
@@ -31,10 +32,16 @@ function firstQuery(q: unknown): string {
 
 export function useHcDonation() {
   const route = useRoute();
+  const t = useHcText();
 
   const campaign = computed(() => firstQuery(route.query.campaign).trim());
   /** Montos sugeridos: los manda WordPress (opciones ACF) en `?montos=`. */
-  const presets = computed(() => hcPresets(firstQuery(route.query.montos) || null));
+  const presets = computed(() =>
+    hcPresets(firstQuery(route.query.montos) || null).map((p, i) => ({
+      ...p,
+      description: t.presetDescriptions?.[i] ?? p.description,
+    })),
+  );
   /** Medios de pago: WordPress los manda en `?medios=` (por defecto, `HC_PAYMENT_METHODS`). */
   const paymentMethods = computed(() => hcPaymentMethods(firstQuery(route.query.medios) || null));
 
@@ -91,7 +98,7 @@ export function useHcDonation() {
       },
     });
     if (res.error || !res.data?.contactId) {
-      throw new Error(res.message ?? "No pudimos guardar tus datos. Intentá de nuevo.");
+      throw new Error(res.message ?? t.flow.saveFailed);
     }
     contactId.value = res.data.contactId;
   }
@@ -99,7 +106,7 @@ export function useHcDonation() {
   /** stage "finalize": método de pago + Recurring Donation u Opportunity. */
   async function finalizeRequest(token: DebiPaymentToken): Promise<void> {
     if (!contactId.value) {
-      throw new Error("Se perdió la referencia a tus datos. Volvé a intentarlo.");
+      throw new Error(t.flow.lostContact);
     }
     const res = await $fetch<ApiResponse>(HC_ENDPOINT, {
       method: "POST",
@@ -113,7 +120,7 @@ export function useHcDonation() {
         campaign: campaign.value || null,
       },
     });
-    if (res.error) throw new Error(res.message ?? "No pudimos completar tu donación.");
+    if (res.error) throw new Error(res.message ?? t.flow.finalizeFailed);
   }
 
   // ---------- Comunicación con el sitio que embebe ----------
