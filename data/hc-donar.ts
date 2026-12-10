@@ -71,11 +71,12 @@ export const HC_CARD_EXTRA_FIELDS: "auto" | "hidden" | "optional" | "required" =
 
 /**
  * Medios de pago del paso 3, en orden. "card" = tarjeta crédito/débito,
- * "cbu" = transferencia (débito por CBU). HC pidió sacar la transferencia
- * por ahora (20/11): para volver a ofrecerla, agregar "cbu".
+ * "cbu" = transferencia (débito por CBU). El 20/11 HC pidió sacarla y se
+ * volvió a ofrecer; para sacarla de nuevo, dejar solo "card" (o mandar
+ * `?medios=card` desde WordPress).
  * Con un solo medio no se muestran tabs.
  */
-export const HC_PAYMENT_METHODS: ("card" | "cbu")[] = ["card"];
+export const HC_PAYMENT_METHODS: ("card" | "cbu")[] = ["card", "cbu"];
 
 /**
  * Medios de pago a partir del parámetro `medios` de la URL ("card",
@@ -95,7 +96,7 @@ export function hcPaymentMethods(param: string | null | undefined): ("card" | "c
   return valid ? (values as ("card" | "cbu")[]) : HC_PAYMENT_METHODS;
 }
 
-export const HC_RECEIPTS_EMAIL = "recibos@haciendocamino.org.ar";
+export const HC_RECEIPTS_EMAIL = "facturacion@haciendocamino.org.ar";
 
 /** `locale`: formato de miles ("es-AR" → 50.000, "en-US" → 50,000); ver `HcText.numberLocale`. */
 export function formatHcMoney(value: number, locale = "es-AR"): string {
