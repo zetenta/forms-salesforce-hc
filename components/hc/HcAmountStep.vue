@@ -90,7 +90,7 @@ function submit() {
     if (!amount.value) {
       customError.value = t.amount.customEmpty;
     } else if (amount.value < HC_MIN_AMOUNT) {
-      customError.value = t.amount.customMin(formatHcMoney(HC_MIN_AMOUNT, t.numberLocale));
+      customError.value = t.amount.customMin(formatHcMoney(HC_MIN_AMOUNT, t.numberLocale, t.currencySymbol));
     }
     if (customError.value) {
       customInput.value?.focus();
@@ -164,7 +164,7 @@ function onKeyTabs(e: KeyboardEvent) {
               />
             </svg>
           </Transition>
-          {{ formatHcMoney(p.value, t.numberLocale) }}
+          {{ formatHcMoney(p.value, t.numberLocale, t.currencySymbol) }}
         </span>
         <span class="hc-amount__desc">{{ p.description }}</span>
       </label>
@@ -195,8 +195,8 @@ function onKeyTabs(e: KeyboardEvent) {
       <Transition name="hc-expand">
         <div v-if="modelValue.choice === 'otro'" class="hc-amount__custom hc-field">
           <label class="hc-label" :for="`${uid}-otro`">{{ t.amount.enterAmount }}</label>
-          <div class="hc-amount__money">
-            <span aria-hidden="true">$</span>
+          <div class="hc-amount__money" :style="{ '--hc-sign-len': t.currencySymbol.length }">
+            <span aria-hidden="true">{{ t.currencySymbol }}</span>
             <input
               :id="`${uid}-otro`"
               ref="customInput"
@@ -430,7 +430,7 @@ function onKeyTabs(e: KeyboardEvent) {
   font-weight: 700;
 }
 .hc-amount__money .hc-input {
-  padding-left: 2rem;
+  padding-left: calc(1.25rem + var(--hc-sign-len, 1) * 0.75rem);
 }
 
 /* ---------- Transiciones ---------- */

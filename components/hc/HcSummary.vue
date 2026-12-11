@@ -14,7 +14,7 @@ const label = computed(() => t.frequencies[props.frequency]?.summary ?? props.fr
 <template>
   <div class="hc-summary">
     <span class="hc-summary__coin" aria-hidden="true">$</span>
-    <strong class="hc-summary__amount">{{ formatHcMoney(amount, t.numberLocale) }}</strong>
+    <strong class="hc-summary__amount">{{ formatHcMoney(amount, t.numberLocale, t.currencySymbol) }}</strong>
     <span class="hc-summary__type">{{ label }}</span>
     <button type="button" class="hc-summary__edit" :disabled="disabled" @click="$emit('edit')">
       {{ t.amount.edit }}

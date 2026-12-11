@@ -24,6 +24,8 @@ export interface HcText {
   lang: HcLang;
   /** Formato de números (separador de miles) para montos. */
   numberLocale: string;
+  /** Símbolo de los montos: "$" en español; "AR$" en inglés (fuera de Argentina "$" se lee como dólares). */
+  currencySymbol: string;
   /**
    * Idioma que se le pide al SDK de Debi para SUS mensajes (errores de
    * validación del campo de tarjeta). Las etiquetas y placeholders van por
@@ -148,6 +150,7 @@ export interface HcText {
 const es: HcText = {
   lang: "es",
   numberLocale: "es-AR",
+  currencySymbol: "$",
   debiLocale: "es-AR",
   pageTitle: "Doná a Haciendo Camino",
 
@@ -288,6 +291,7 @@ const es: HcText = {
 const en: HcText = {
   lang: "en",
   numberLocale: "en-US",
+  currencySymbol: "AR$",
   // Se mantiene es-AR hasta confirmar que el SDK de Debi soporta "en"; ver `HcText.debiLocale`.
   debiLocale: "es-AR",
   pageTitle: "Donate to Haciendo Camino",

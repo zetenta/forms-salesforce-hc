@@ -117,7 +117,7 @@ function validate(): boolean {
   else if (a.choice === "otro") {
     const n = Number(a.custom.replace(/\D/g, ""));
     if (!n) errors.custom = t.amount.customEmpty;
-    else if (n < HC_MIN_AMOUNT) errors.custom = t.amount.customMin(formatHcMoney(HC_MIN_AMOUNT, t.numberLocale));
+    else if (n < HC_MIN_AMOUNT) errors.custom = t.amount.customMin(formatHcMoney(HC_MIN_AMOUNT, t.numberLocale, t.currencySymbol));
   }
   const d = personal.value;
   if (!d.firstName.trim()) errors.firstName = t.personal.firstNameError;
@@ -230,7 +230,7 @@ const docPlaceholder = computed(() => {
           >
             <option value="" disabled>{{ t.simple.chooseAmount }}</option>
             <option v-for="p in presets" :key="p.value" :value="String(p.value)">
-              {{ formatHcMoney(p.value, t.numberLocale) }} — {{ p.description }}
+              {{ formatHcMoney(p.value, t.numberLocale, t.currencySymbol) }} — {{ p.description }}
             </option>
             <option value="otro">{{ t.simple.otherAmountOption }} — {{ t.customDescription }}</option>
           </select>
@@ -241,7 +241,7 @@ const docPlaceholder = computed(() => {
       <div v-if="amount.choice === 'otro'" class="hc-field">
         <label class="hc-label" :for="`${uid}-otro`">{{ t.amount.enterAmount }}</label>
         <div class="hc-simple__money">
-          <span aria-hidden="true">$</span>
+          <span aria-hidden="true">{{ t.currencySymbol }}</span>
           <input
             :id="`${uid}-otro`"
             class="hc-input"

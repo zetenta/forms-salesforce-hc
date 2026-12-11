@@ -98,7 +98,7 @@ export function hcPaymentMethods(param: string | null | undefined): ("card" | "c
 
 export const HC_RECEIPTS_EMAIL = "facturacion@haciendocamino.org.ar";
 
-/** `locale`: formato de miles ("es-AR" → 50.000, "en-US" → 50,000); ver `HcText.numberLocale`. */
-export function formatHcMoney(value: number, locale = "es-AR"): string {
-  return `$ ${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}`;
+/** `locale`: formato de miles ("es-AR" → 50.000, "en-US" → 50,000); `symbol`: "$" o "AR$" (ver `HcText.currencySymbol`). */
+export function formatHcMoney(value: number, locale = "es-AR", symbol = "$"): string {
+  return `${symbol} ${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)}`;
 }
